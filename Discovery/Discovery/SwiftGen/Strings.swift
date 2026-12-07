@@ -64,6 +64,10 @@ public enum DiscoveryLocalization {
     public static var enrollmentDateIsOver: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_DATE_IS_OVER", fallback: "You cannot enroll in this course because the enrollment date is over.") }
     /// To enroll in this course, please make sure you are connected to the internet.
     public static var enrollmentNoInternet: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_NO_INTERNET", fallback: "To enroll in this course, please make sure you are connected to the internet.") }
+    /// Enrollment in this course opens on %@.
+    public static func enrollmentOpensOn(_ p1: Any) -> String {
+      return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_OPENS_ON", String(describing: p1), fallback: "Enrollment in this course opens on %@.")
+    }
     /// You'll be redirected to your browser to complete the purchase.
     public static var purchaseRedirectMessage: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.PURCHASE_REDIRECT_MESSAGE", fallback: "You'll be redirected to your browser to complete the purchase.") }
     /// Course details

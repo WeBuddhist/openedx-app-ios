@@ -3,71 +3,79 @@ import Core
 import Theme
 
 /// Shown instead of the Enroll button when the learner can't enroll
-/// (enrollment closed, or invite-only). A soft amber card with a (!) icon.
+/// (enrollment not open yet, closed, or invite-only). Matches the website:
+/// a light grey card with an amber icon.
 ///
-/// When `onHelp` is set, a (?) section is attached on the right of the card;
+/// When `onHelp` is set, a separate square (?) card sits to the right;
 /// tapping it opens more information (e.g. "How to get an invite").
 struct EnrollmentNoticeCard: View {
 
     let text: String
+    var systemImage: String = "exclamationmark.octagon"
     var helpAccessibilityLabel: String?
     var isHelpLoading: Bool = false
     var onHelp: (() -> Void)?
 
-    private let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-    private var borderColor: Color { Theme.Colors.warning.opacity(0.55) }
-
     var body: some View {
-        HStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 18, weight: .semibold))
+        HStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 20))
                     .foregroundColor(Theme.Colors.warning)
                     .accessibilityHidden(true)
                 Text(text)
                     .font(Theme.Fonts.bodyLarge)
-                    .foregroundColor(Theme.Colors.textPrimary)
+                    .foregroundColor(Theme.Colors.textSecondaryDark)
                     .lineSpacing(2)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
             .padding(.vertical, 14)
+            .modifier(NoticeCardBackground())
             .accessibilityElement(children: .combine)
 
             if let onHelp {
-                Rectangle()
-                    .fill(borderColor)
-                    .frame(width: 1)
-                    .accessibilityHidden(true)
-
                 Button(action: onHelp) {
                     ZStack {
                         if isHelpLoading {
                             ProgressBar(size: 20, lineWidth: 3)
                         } else {
                             Image(systemName: "questionmark.circle")
-                                .font(.system(size: 22, weight: .medium))
-                                .foregroundColor(Theme.Colors.accentColor)
+                                .font(.system(size: 22))
+                                .foregroundColor(Theme.Colors.warning)
                         }
                     }
-                    .frame(width: 56)
+                    .frame(width: 64)
                     .frame(maxHeight: .infinity)
+                    .modifier(NoticeCardBackground())
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isHelpLoading)
                 .accessibilityLabel(helpAccessibilityLabel ?? "")
-                .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("enrollment_notice_help_button")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(minHeight: 52)
-        .background(shape.fill(Theme.Colors.warning.opacity(0.12)))
-        .overlay(shape.stroke(borderColor, lineWidth: 1))
-        .clipShape(shape)
+    }
+}
+
+/// Light grey fill with a thin grey border, like the website's notice cards.
+private struct NoticeCardBackground: ViewModifier {
+    private let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+    private static let fill = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(Theme.Colors.cardViewBackground)
+            : UIColor(red: 0.969, green: 0.973, blue: 0.980, alpha: 1) // #F7F8FA
+    })
+
+    func body(content: Content) -> some View {
+        content
+            .background(shape.fill(Self.fill))
+            .overlay(shape.stroke(Theme.Colors.cardViewStroke, lineWidth: 1))
     }
 }
 
@@ -86,7 +94,8 @@ struct EnrollmentNoticeCard_Previews: PreviewProvider {
                 isHelpLoading: true,
                 onHelp: {}
             )
-            EnrollmentNoticeCard(text: "Enrollment date is over")
+            EnrollmentNoticeCard(text: "Enrollment in this course opens on 15 January 2027.", systemImage: "calendar")
+            EnrollmentNoticeCard(text: "You cannot enroll in this course because the enrollment date is over.")
         }
         .padding(16)
     }

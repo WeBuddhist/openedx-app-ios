@@ -11,6 +11,9 @@ import SwiftUI
 
 public enum CourseState {
     case enrollOpen
+    /// The enrollment start date is still in the future.
+    case enrollNotStarted
+    /// The enrollment end date has passed.
     case enrollClose
     case alreadyEnrolled
     /// Invite-only course that the current user is not allowed to enroll in.
@@ -97,24 +100,34 @@ public final class CourseDetailsViewModel: ObservableObject {
         }
     }
     
-    func courseState() -> CourseState {
-        if courseDetails?.isEnrolled == false {
-            if courseDetails?.invitationOnly == true, canEnroll == false {
-                return .invitationOnly
-            }
-            if let enrollmentStart = courseDetails?.enrollmentStart, let enrollmentEnd = courseDetails?.enrollmentEnd {
-                let enrollmentsRange = DateInterval(start: enrollmentStart, end: enrollmentEnd)
-                if enrollmentsRange.contains(Date()) {
-                    return .enrollOpen
-                } else {
-                    return .enrollClose
-                }
-            } else {
-                return .enrollOpen
-            }
-        } else {
+    func courseState(now: Date = Date()) -> CourseState {
+        guard let details = courseDetails, !details.isEnrolled else {
             return .alreadyEnrolled
         }
+        if details.invitationOnly, let canEnroll {
+            // The server already applied its rules for this user. Invited users and
+            // staff may enroll even outside the enrollment dates, so trust its answer.
+            return canEnroll ? .enrollOpen : .invitationOnly
+        }
+        // Same rule as the server: open only after the start and before the end.
+        // Each date is checked on its own, as either may be missing.
+        if let start = details.enrollmentStart, now <= start {
+            return .enrollNotStarted
+        }
+        if let end = details.enrollmentEnd, now >= end {
+            return .enrollClose
+        }
+        return .enrollOpen
+    }
+
+    /// "Enrollment in this course opens on 15 January 2027." in the app's language.
+    var enrollmentOpensOnText: String? {
+        guard let start = courseDetails?.enrollmentStart else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = LanguageManager.appLocale
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        return DiscoveryLocalization.Details.enrollmentOpensOn(formatter.string(from: start))
     }
     
     func showCourseVideo() {

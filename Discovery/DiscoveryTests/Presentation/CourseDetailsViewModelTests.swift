@@ -346,7 +346,12 @@ final class CourseDetailsViewModelTests: XCTestCase {
                                       storage: storage)
     }
 
-    private func makeCourseDetails(invitationOnly: Bool, isEnrolled: Bool = false) -> CourseDetails {
+    private func makeCourseDetails(
+        invitationOnly: Bool,
+        isEnrolled: Bool = false,
+        enrollmentStart: Date? = nil,
+        enrollmentEnd: Date? = nil
+    ) -> CourseDetails {
         CourseDetails(
             courseID: "123",
             org: "org",
@@ -358,8 +363,8 @@ final class CourseDetailsViewModelTests: XCTestCase {
             instructors: nil,
             courseStart: nil,
             courseEnd: nil,
-            enrollmentStart: nil,
-            enrollmentEnd: nil,
+            enrollmentStart: enrollmentStart,
+            enrollmentEnd: enrollmentEnd,
             isEnrolled: isEnrolled,
             overviewHTML: "",
             courseBannerURL: "",
@@ -480,5 +485,97 @@ final class CourseDetailsViewModelTests: XCTestCase {
         XCTAssertEqual(text.map { String($0.characters) }, "See palpung.org/english or our site.")
         let links = text?.runs.compactMap { $0.link } ?? []
         XCTAssertEqual(links, [URL(string: "https://www.palpung.org/english/")!, URL(string: "https://palpung.org")!])
+    }
+
+    // MARK: - Enrollment dates
+
+    private let day: TimeInterval = 24 * 60 * 60
+
+    private func loadedViewModel(_ details: CourseDetails, canEnroll: Bool? = nil) async -> (CourseDetailsViewModel, DiscoveryInteractorProtocolMock) {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: details))
+        if let canEnroll {
+            Given(interactor, .canEnroll(courseID: "123", willReturn: canEnroll))
+        }
+        await viewModel.getCourseDetail(courseID: "123")
+        return (viewModel, interactor)
+    }
+
+    func testEnrollmentNotStartedWithStartAndEnd() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentStart: now.addingTimeInterval(10 * day),
+            enrollmentEnd: now.addingTimeInterval(40 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollNotStarted)
+        XCTAssertNotNil(viewModel.enrollmentOpensOnText)
+    }
+
+    func testEnrollmentNotStartedWithOnlyStart() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentStart: now.addingTimeInterval(10 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollNotStarted)
+    }
+
+    func testEnrollmentOpenBetweenDates() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentStart: now.addingTimeInterval(-10 * day),
+            enrollmentEnd: now.addingTimeInterval(10 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollOpen)
+    }
+
+    func testEnrollmentClosedAfterEnd() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentStart: now.addingTimeInterval(-40 * day),
+            enrollmentEnd: now.addingTimeInterval(-10 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollClose)
+    }
+
+    func testEnrollmentClosedWithOnlyEnd() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentEnd: now.addingTimeInterval(-1 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollClose)
+    }
+
+    func testEndBeforeStartDoesNotCrash() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: false,
+            enrollmentStart: now.addingTimeInterval(10 * day),
+            enrollmentEnd: now.addingTimeInterval(-10 * day)
+        ))
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollNotStarted)
+    }
+
+    func testInviteOnlyNotStartedUninvitedSeesInviteOnly() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: true,
+            enrollmentStart: now.addingTimeInterval(10 * day)
+        ), canEnroll: false)
+        XCTAssertEqual(viewModel.courseState(now: now), .invitationOnly)
+    }
+
+    func testInviteOnlyInvitedUserCanEnrollOutsideDates() async {
+        let now = Date()
+        let (viewModel, _) = await loadedViewModel(makeCourseDetails(
+            invitationOnly: true,
+            enrollmentStart: now.addingTimeInterval(10 * day)
+        ), canEnroll: true)
+        XCTAssertEqual(viewModel.courseState(now: now), .enrollOpen)
     }
 }

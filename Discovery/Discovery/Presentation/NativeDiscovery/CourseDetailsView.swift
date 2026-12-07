@@ -505,6 +505,25 @@ private struct CourseStateView: View {
                     .padding(.bottom, 16)
                     .accessibilityIdentifier("course_duration_text")
             }
+        case .enrollNotStarted:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(
+                    text: viewModel.enrollmentOpensOnText ?? "",
+                    systemImage: "calendar"
+                )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("enrollment_not_started_text")
+
+                Text(courseDurationText)
+                    .font(Theme.Fonts.titleSmall)
+                    .foregroundColor(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+                    .accessibilityIdentifier("course_duration_text")
+            }
         case .enrollClose:
             VStack(spacing: 12) {
                 EnrollmentNoticeCard(text: DiscoveryLocalization.Details.enrollmentDateIsOver)
