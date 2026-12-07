@@ -110,7 +110,32 @@ public extension DataLayer.CourseDetailsResponse {
             courseVideoURL: media.courseVideo?.url,
             courseRawImage: media.image?.raw,
             duration: duration,
-            purchaseURL: purchaseLink
+            purchaseURL: purchaseLink,
+            invitationOnly: invitationOnly
         )
+    }
+}
+
+public extension DataLayer {
+    /// `/api/courseware/course/<course_id>?requested_fields=can_enroll,is_course_full`.
+    /// `can_enroll` is the server's own enroll permission for the current user
+    /// (staff and invited users pass it); a full course is reported separately.
+    struct EnrollAccessResponse: Decodable, Sendable {
+        public let canEnroll: Bool?
+        public let isCourseFull: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case canEnroll = "can_enroll"
+            case isCourseFull = "is_course_full"
+        }
+    }
+
+    /// Response of `/api/courses/<course_id>/invite-instructions/`.
+    struct InviteInstructionsResponse: Decodable, Sendable {
+        public let inviteInstructions: String?
+
+        enum CodingKeys: String, CodingKey {
+            case inviteInstructions = "invite_instructions"
+        }
     }
 }

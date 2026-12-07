@@ -7,6 +7,17 @@
 
 import Foundation
 
+/// Whether the current user may enroll in a course, as the server sees it.
+public struct EnrollAccess: Sendable, Equatable {
+    public let canEnroll: Bool
+    public let isCourseFull: Bool
+
+    public init(canEnroll: Bool, isCourseFull: Bool) {
+        self.canEnroll = canEnroll
+        self.isCourseFull = isCourseFull
+    }
+}
+
 public struct CourseDetails: Sendable {
     public let courseID: String
     public let org: String
@@ -27,6 +38,7 @@ public struct CourseDetails: Sendable {
     public let courseRawImage: String?
     public let duration: String?
     public let purchaseURL: String?
+    public let invitationOnly: Bool
     
     public init(courseID: String,
                 org: String,
@@ -46,7 +58,8 @@ public struct CourseDetails: Sendable {
                 courseVideoURL: String?,
                 courseRawImage: String?,
                 duration: String? = nil,
-                purchaseURL: String? = nil
+                purchaseURL: String? = nil,
+                invitationOnly: Bool = false
     ) {
         self.courseID = courseID
         self.org = org
@@ -67,6 +80,7 @@ public struct CourseDetails: Sendable {
         self.courseRawImage = courseRawImage
         self.duration = duration
         self.purchaseURL = purchaseURL
+        self.invitationOnly = invitationOnly
     }
 }
 

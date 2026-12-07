@@ -289,8 +289,9 @@ public class Router: AuthorizationRouter,
     public func showDiscoverySearch(searchQuery: String? = nil) {
         let viewModel = Container.shared.resolve(SearchViewModel<RunLoop>.self)!
         let view = SearchView(viewModel: viewModel, searchQuery: searchQuery)
-        
-        let controller = UIHostingController(rootView: view)
+
+        // SearchView draws its own back button, so the system bar must stay hidden.
+        let controller = NavigationBarHiddenHostingController(rootView: view)
         navigationController.pushFade(viewController: controller)
     }
     
@@ -939,6 +940,31 @@ extension Router {
     public func navigateTo(item: BackNavigationMenuItem) {
         let viewControllers = Array(navigationController.viewControllers[0 ... item.id])
         navigationController.setViewControllers(viewControllers, animated: true)
+    }
+}
+
+/// Hosts a SwiftUI screen that draws its own navigation bar.
+/// `.navigationBarHidden(true)` alone is not always applied when the screen is
+/// pushed without animation (e.g. `pushFade`), which leaves the system back
+/// button showing above the screen's own one. This hides the bar directly and
+/// restores it when the screen is popped.
+final class NavigationBarHiddenHostingController<Content: View>: UIHostingController<Content> {
+
+    private var wasNavigationBarHidden: Bool?
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if wasNavigationBarHidden == nil {
+            wasNavigationBarHidden = navigationController?.isNavigationBarHidden
+        }
+        navigationController?.setNavigationBarHidden(true, animated: false)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isMovingFromParent, let wasNavigationBarHidden {
+            navigationController?.setNavigationBarHidden(wasNavigationBarHidden, animated: false)
+        }
     }
 }
 // swiftlint:enable type_body_length file_length

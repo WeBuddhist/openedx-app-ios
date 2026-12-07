@@ -387,6 +387,17 @@ public struct CourseDetailsView: View {
             }
             .animation(.easeInOut(duration: 0.25), value: showPurchaseConfirmation)
         )
+        .overlay(
+            Group {
+                if let instructions = viewModel.inviteInstructions {
+                    InviteInstructionsView(
+                        message: instructions.message,
+                        onDismiss: { viewModel.hideInviteInstructions() }
+                    )
+                    .transition(.opacity)
+                }
+            }
+        )
     }
 }
 
@@ -394,7 +405,7 @@ private struct CourseStateView: View {
 
     let title: String
     let courseDetails: CourseDetails
-    let viewModel: CourseDetailsViewModel
+    @ObservedObject var viewModel: CourseDetailsViewModel
     @Binding var showPurchaseConfirmation: Bool
 
     init(title: String,
@@ -416,7 +427,16 @@ private struct CourseStateView: View {
         case .enrollOpen:
             VStack(spacing: 8) {
                 Group {
-                if viewModel.connectivity.isInternetAvaliable {
+                if viewModel.isCheckingEnrollAccess {
+                    // Invite-only course: wait for "can this user enroll?" so the
+                    // Enroll button doesn't flash before being replaced by the card.
+                    ProgressBar(size: 24, lineWidth: 4)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 42)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
+                        .accessibilityIdentifier("enroll_access_progress")
+                } else if viewModel.connectivity.isInternetAvaliable {
                     if let purchaseURL = courseDetails.purchaseURL,
                        !purchaseURL.isEmpty {
                         StyledButton(
@@ -485,16 +505,69 @@ private struct CourseStateView: View {
                     .padding(.bottom, 16)
                     .accessibilityIdentifier("course_duration_text")
             }
-        case .enrollClose:
-            VStack(spacing: 8) {
-                Text(DiscoveryLocalization.Details.enrollmentDateIsOver)
+        case .enrollNotStarted:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(
+                    text: viewModel.enrollmentOpensOnText ?? "",
+                    systemImage: "calendar"
+                )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("enrollment_not_started_text")
+
+                Text(courseDurationText)
+                    .font(Theme.Fonts.titleSmall)
+                    .foregroundColor(Theme.Colors.textSecondary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+                    .accessibilityIdentifier("course_duration_text")
+            }
+        case .courseFull:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(text: DiscoveryLocalization.Details.courseFull)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("course_full_text")
+
+                Text(courseDurationText)
                     .font(Theme.Fonts.titleSmall)
-                    .cardStyle()
-                    .padding(.top, 24)
+                    .foregroundColor(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+                    .accessibilityIdentifier("course_duration_text")
+            }
+        case .enrollClose:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(text: DiscoveryLocalization.Details.enrollmentDateIsOver)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
                     .accessibilityIdentifier("date_over_text")
-            
+
+                Text(courseDurationText)
+                    .font(Theme.Fonts.titleSmall)
+                    .foregroundColor(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+                    .accessibilityIdentifier("course_duration_text")
+            }
+        case .invitationOnly:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(
+                    text: DiscoveryLocalization.Details.InviteOnly.notice,
+                    helpAccessibilityLabel: DiscoveryLocalization.Details.InviteOnly.howToGetInvite,
+                    isHelpLoading: viewModel.isLoadingInviteInstructions,
+                    onHelp: { Task { await viewModel.showInviteInstructions() } }
+                )
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .accessibilityIdentifier("invite_only_text")
+
                 Text(courseDurationText)
                     .font(Theme.Fonts.titleSmall)
                     .foregroundColor(Theme.Colors.textSecondary)

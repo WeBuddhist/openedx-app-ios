@@ -100,16 +100,7 @@ public final class DiscoveryWebviewViewModel: ObservableObject {
     private var courseState: CourseState? {
         guard courseDetails?.isEnrolled == false else { return nil }
         
-        if let enrollmentStart = courseDetails?.enrollmentStart, let enrollmentEnd = courseDetails?.enrollmentEnd {
-            let enrollmentsRange = DateInterval(start: enrollmentStart, end: enrollmentEnd)
-            if enrollmentsRange.contains(Date()) {
-                return .enrollOpen
-            } else {
-                return .enrollClose
-            }
-        } else {
-            return .enrollOpen
-        }
+        return courseDetails?.enrollmentDateState() ?? .enrollOpen
     }
 }
 

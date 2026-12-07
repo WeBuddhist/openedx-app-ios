@@ -20,6 +20,8 @@ public protocol DiscoveryRepositoryProtocol: Sendable {
     func getLoadedCourseDetails(courseID: String) async throws -> CourseDetails
     func enrollToCourse(courseID: String) async throws -> Bool
     func getPartners() async throws -> [Partner]
+    func getEnrollAccess(courseID: String) async throws -> EnrollAccess
+    func getInviteInstructions(courseID: String) async throws -> String?
 }
 
 public actor DiscoveryRepository: DiscoveryRepositoryProtocol {
@@ -94,6 +96,22 @@ public actor DiscoveryRepository: DiscoveryRepositoryProtocol {
             .mapResponse([Partner].self)
         return partnersResponse
     }
+    
+    public func getEnrollAccess(courseID: String) async throws -> EnrollAccess {
+        let response = try await api.requestData(DiscoveryEndpoint.getEnrollAccess(courseID: courseID))
+            .mapResponse(DataLayer.EnrollAccessResponse.self)
+        // A missing field means the server gave no answer; don't block the learner.
+        return EnrollAccess(
+            canEnroll: response.canEnroll ?? true,
+            isCourseFull: response.isCourseFull ?? false
+        )
+    }
+    
+    public func getInviteInstructions(courseID: String) async throws -> String? {
+        let response = try await api.requestData(DiscoveryEndpoint.getInviteInstructions(courseID: courseID))
+            .mapResponse(DataLayer.InviteInstructionsResponse.self)
+        return response.inviteInstructions
+    }
 }
 
 // Mark - For testing and SwiftUI preview
@@ -154,6 +172,14 @@ final class DiscoveryRepositoryMock: DiscoveryRepositoryProtocol {
     
     public  func enrollToCourse(courseID: String) async throws -> Bool {
         return true
+    }
+    
+    func getEnrollAccess(courseID: String) async throws -> EnrollAccess {
+        return EnrollAccess(canEnroll: true, isCourseFull: false)
+    }
+    
+    func getInviteInstructions(courseID: String) async throws -> String? {
+        return "<p>Contact <a href=\"https://example.com\">the organizer</a> for an invitation.</p>"
     }
     
     func getDiscovery(page: Int) async throws -> [CourseItem] {

@@ -48,6 +48,8 @@ public enum ThemeAssets {
   public static let secondaryHeaderColor = ColorAsset(name: "secondaryHeaderColor")
   public static let courseProgressBG = ColorAsset(name: "CourseProgressBG")
   public static let deleteAccountBG = ColorAsset(name: "DeleteAccountBG")
+  public static let infoBannerBackground = ColorAsset(name: "InfoBannerBackground")
+  public static let infoBannerText = ColorAsset(name: "InfoBannerText")
   public static let infoColor = ColorAsset(name: "InfoColor")
   public static let irreversibleAlert = ColorAsset(name: "IrreversibleAlert")
   public static let loginBackground = ColorAsset(name: "LoginBackground")

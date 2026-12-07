@@ -58,18 +58,36 @@ public enum DiscoveryLocalization {
     public static var completePurchase: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.COMPLETE_PURCHASE", fallback: "Complete Purchase") }
     /// Continue
     public static var `continue`: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.CONTINUE", fallback: "Continue") }
+    /// This course is full, so no more learners can enroll.
+    public static var courseFull: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.COURSE_FULL", fallback: "This course is full, so no more learners can enroll.") }
     /// Enroll now
     public static var enrollNow: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLL_NOW", fallback: "Enroll now") }
     /// You cannot enroll in this course because the enrollment date is over.
     public static var enrollmentDateIsOver: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_DATE_IS_OVER", fallback: "You cannot enroll in this course because the enrollment date is over.") }
     /// To enroll in this course, please make sure you are connected to the internet.
     public static var enrollmentNoInternet: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_NO_INTERNET", fallback: "To enroll in this course, please make sure you are connected to the internet.") }
+    /// Enrollment in this course opens on %@.
+    public static func enrollmentOpensOn(_ p1: Any) -> String {
+      return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLLMENT_OPENS_ON", String(describing: p1), fallback: "Enrollment in this course opens on %@.")
+    }
     /// You'll be redirected to your browser to complete the purchase.
     public static var purchaseRedirectMessage: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.PURCHASE_REDIRECT_MESSAGE", fallback: "You'll be redirected to your browser to complete the purchase.") }
     /// Course details
     public static var title: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.TITLE", fallback: "Course details") }
     /// View course
     public static var viewCourse: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.VIEW_COURSE", fallback: "View course") }
+    public enum InviteOnly {
+      /// Enrollment in this course is managed by the organization offering it. Please contact the course organizer for information on how to receive an invitation.
+      public static var defaultInstructions: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.DEFAULT_INSTRUCTIONS", fallback: "Enrollment in this course is managed by the organization offering it. Please contact the course organizer for information on how to receive an invitation.") }
+      /// This course is by invitation only. Please contact the course organizer to get access.
+      public static var enrollError: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.ENROLL_ERROR", fallback: "This course is by invitation only. Please contact the course organizer to get access.") }
+      /// Got it
+      public static var gotIt: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.GOT_IT", fallback: "Got it") }
+      /// How to get an invite
+      public static var howToGetInvite: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.HOW_TO_GET_INVITE", fallback: "How to get an invite") }
+      /// Enrollment in this course is by invitation only.
+      public static var notice: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.NOTICE", fallback: "Enrollment in this course is by invitation only.") }
+    }
   }
   public enum Header {
     /// Discover new
