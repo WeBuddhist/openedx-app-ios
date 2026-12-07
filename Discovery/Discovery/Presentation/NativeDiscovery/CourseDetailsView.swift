@@ -391,7 +391,7 @@ public struct CourseDetailsView: View {
             Group {
                 if let instructions = viewModel.inviteInstructions {
                     InviteInstructionsView(
-                        instructionsHTML: instructions.html,
+                        message: instructions.message,
                         onDismiss: { viewModel.hideInviteInstructions() }
                     )
                     .transition(.opacity)
@@ -514,6 +514,22 @@ private struct CourseStateView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     .accessibilityIdentifier("enrollment_not_started_text")
+
+                Text(courseDurationText)
+                    .font(Theme.Fonts.titleSmall)
+                    .foregroundColor(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+                    .accessibilityIdentifier("course_duration_text")
+            }
+        case .courseFull:
+            VStack(spacing: 12) {
+                EnrollmentNoticeCard(text: DiscoveryLocalization.Details.courseFull)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("course_full_text")
 
                 Text(courseDurationText)
                     .font(Theme.Fonts.titleSmall)

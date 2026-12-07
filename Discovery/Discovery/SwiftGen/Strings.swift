@@ -58,6 +58,8 @@ public enum DiscoveryLocalization {
     public static var completePurchase: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.COMPLETE_PURCHASE", fallback: "Complete Purchase") }
     /// Continue
     public static var `continue`: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.CONTINUE", fallback: "Continue") }
+    /// This course is full, so no more learners can enroll.
+    public static var courseFull: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.COURSE_FULL", fallback: "This course is full, so no more learners can enroll.") }
     /// Enroll now
     public static var enrollNow: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.ENROLL_NOW", fallback: "Enroll now") }
     /// You cannot enroll in this course because the enrollment date is over.

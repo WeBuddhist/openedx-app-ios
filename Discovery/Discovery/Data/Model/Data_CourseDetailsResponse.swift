@@ -117,21 +117,16 @@ public extension DataLayer.CourseDetailsResponse {
 }
 
 public extension DataLayer {
-    /// The part of `/api/course_home/v1/outline/<course_id>` the app reads:
-    /// whether the current user may enroll in the course.
-    struct CourseOutlineEnrollAlertResponse: Decodable, Sendable {
-        public let enrollAlert: EnrollAlert?
+    /// `/api/courseware/course/<course_id>?requested_fields=can_enroll,is_course_full`.
+    /// `can_enroll` is the server's own enroll permission for the current user
+    /// (staff and invited users pass it); a full course is reported separately.
+    struct EnrollAccessResponse: Decodable, Sendable {
+        public let canEnroll: Bool?
+        public let isCourseFull: Bool?
 
         enum CodingKeys: String, CodingKey {
-            case enrollAlert = "enroll_alert"
-        }
-
-        public struct EnrollAlert: Decodable, Sendable {
-            public let canEnroll: Bool
-
-            enum CodingKeys: String, CodingKey {
-                case canEnroll = "can_enroll"
-            }
+            case canEnroll = "can_enroll"
+            case isCourseFull = "is_course_full"
         }
     }
 

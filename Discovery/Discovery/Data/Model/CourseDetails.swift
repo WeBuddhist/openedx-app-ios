@@ -7,6 +7,17 @@
 
 import Foundation
 
+/// Whether the current user may enroll in a course, as the server sees it.
+public struct EnrollAccess: Sendable, Equatable {
+    public let canEnroll: Bool
+    public let isCourseFull: Bool
+
+    public init(canEnroll: Bool, isCourseFull: Bool) {
+        self.canEnroll = canEnroll
+        self.isCourseFull = isCourseFull
+    }
+}
+
 public struct CourseDetails: Sendable {
     public let courseID: String
     public let org: String

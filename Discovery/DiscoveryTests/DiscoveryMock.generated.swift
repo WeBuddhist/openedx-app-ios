@@ -4147,16 +4147,16 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
 		return __value
     }
 
-    open func canEnroll(courseID: String) throws -> Bool {
-        addInvocation(.m_canEnroll__courseID_courseID(Parameter<String>.value(`courseID`)))
-		let perform = methodPerformValue(.m_canEnroll__courseID_courseID(Parameter<String>.value(`courseID`))) as? (String) -> Void
+    open func getEnrollAccess(courseID: String) throws -> EnrollAccess {
+        addInvocation(.m_getEnrollAccess__courseID_courseID(Parameter<String>.value(`courseID`)))
+		let perform = methodPerformValue(.m_getEnrollAccess__courseID_courseID(Parameter<String>.value(`courseID`))) as? (String) -> Void
 		perform?(`courseID`)
-		var __value: Bool
+		var __value: EnrollAccess
 		do {
-		    __value = try methodReturnValue(.m_canEnroll__courseID_courseID(Parameter<String>.value(`courseID`))).casted()
+		    __value = try methodReturnValue(.m_getEnrollAccess__courseID_courseID(Parameter<String>.value(`courseID`))).casted()
 		} catch MockError.notStubed {
-			onFatalFailure("Stub return value not specified for canEnroll(courseID: String). Use given")
-			Failure("Stub return value not specified for canEnroll(courseID: String). Use given")
+			onFatalFailure("Stub return value not specified for getEnrollAccess(courseID: String). Use given")
+			Failure("Stub return value not specified for getEnrollAccess(courseID: String). Use given")
 		} catch {
 		    throw error
 		}
@@ -4188,7 +4188,7 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
         case m_getCourseDetails__courseID_courseID(Parameter<String>)
         case m_enrollToCourse__courseID_courseID(Parameter<String>)
         case m_getPartners
-        case m_canEnroll__courseID_courseID(Parameter<String>)
+        case m_getEnrollAccess__courseID_courseID(Parameter<String>)
         case m_getInviteInstructions__courseID_courseID(Parameter<String>)
 
         static func compareParameters(lhs: MethodType, rhs: MethodType, matcher: Matcher) -> Matcher.ComparisonResult {
@@ -4229,7 +4229,7 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
 
             case (.m_getPartners, .m_getPartners): return .match
 
-            case (.m_canEnroll__courseID_courseID(let lhsCourseid), .m_canEnroll__courseID_courseID(let rhsCourseid)):
+            case (.m_getEnrollAccess__courseID_courseID(let lhsCourseid), .m_getEnrollAccess__courseID_courseID(let rhsCourseid)):
 				var results: [Matcher.ParameterComparisonResult] = []
 				results.append(Matcher.ParameterComparisonResult(Parameter.compare(lhs: lhsCourseid, rhs: rhsCourseid, with: matcher), lhsCourseid, rhsCourseid, "courseID"))
 				return Matcher.ComparisonResult(results)
@@ -4252,7 +4252,7 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
             case let .m_getCourseDetails__courseID_courseID(p0): return p0.intValue
             case let .m_enrollToCourse__courseID_courseID(p0): return p0.intValue
             case .m_getPartners: return 0
-            case let .m_canEnroll__courseID_courseID(p0): return p0.intValue
+            case let .m_getEnrollAccess__courseID_courseID(p0): return p0.intValue
             case let .m_getInviteInstructions__courseID_courseID(p0): return p0.intValue
             }
         }
@@ -4266,7 +4266,7 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
             case .m_getCourseDetails__courseID_courseID: return ".getCourseDetails(courseID:)"
             case .m_enrollToCourse__courseID_courseID: return ".enrollToCourse(courseID:)"
             case .m_getPartners: return ".getPartners()"
-            case .m_canEnroll__courseID_courseID: return ".canEnroll(courseID:)"
+            case .m_getEnrollAccess__courseID_courseID: return ".getEnrollAccess(courseID:)"
             case .m_getInviteInstructions__courseID_courseID: return ".getInviteInstructions(courseID:)"
             }
         }
@@ -4305,8 +4305,8 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
         public static func getPartners(willReturn: [Partner]...) -> MethodStub {
             return Given(method: .m_getPartners, products: willReturn.map({ StubProduct.return($0 as Any) }))
         }
-        public static func canEnroll(courseID: Parameter<String>, willReturn: Bool...) -> MethodStub {
-            return Given(method: .m_canEnroll__courseID_courseID(`courseID`), products: willReturn.map({ StubProduct.return($0 as Any) }))
+        public static func getEnrollAccess(courseID: Parameter<String>, willReturn: EnrollAccess...) -> MethodStub {
+            return Given(method: .m_getEnrollAccess__courseID_courseID(`courseID`), products: willReturn.map({ StubProduct.return($0 as Any) }))
         }
         public static func getInviteInstructions(courseID: Parameter<String>, willReturn: String?...) -> MethodStub {
             return Given(method: .m_getInviteInstructions__courseID_courseID(`courseID`), products: willReturn.map({ StubProduct.return($0 as Any) }))
@@ -4391,13 +4391,13 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
 			willProduce(stubber)
 			return given
         }
-        public static func canEnroll(courseID: Parameter<String>, willThrow: Error...) -> MethodStub {
-            return Given(method: .m_canEnroll__courseID_courseID(`courseID`), products: willThrow.map({ StubProduct.throw($0) }))
+        public static func getEnrollAccess(courseID: Parameter<String>, willThrow: Error...) -> MethodStub {
+            return Given(method: .m_getEnrollAccess__courseID_courseID(`courseID`), products: willThrow.map({ StubProduct.throw($0) }))
         }
-        public static func canEnroll(courseID: Parameter<String>, willProduce: (StubberThrows<Bool>) -> Void) -> MethodStub {
+        public static func getEnrollAccess(courseID: Parameter<String>, willProduce: (StubberThrows<EnrollAccess>) -> Void) -> MethodStub {
             let willThrow: [Error] = []
-			let given: Given = { return Given(method: .m_canEnroll__courseID_courseID(`courseID`), products: willThrow.map({ StubProduct.throw($0) })) }()
-			let stubber = given.stubThrows(for: (Bool).self)
+			let given: Given = { return Given(method: .m_getEnrollAccess__courseID_courseID(`courseID`), products: willThrow.map({ StubProduct.throw($0) })) }()
+			let stubber = given.stubThrows(for: (EnrollAccess).self)
 			willProduce(stubber)
 			return given
         }
@@ -4424,7 +4424,7 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
         public static func getCourseDetails(courseID: Parameter<String>) -> Verify { return Verify(method: .m_getCourseDetails__courseID_courseID(`courseID`))}
         public static func enrollToCourse(courseID: Parameter<String>) -> Verify { return Verify(method: .m_enrollToCourse__courseID_courseID(`courseID`))}
         public static func getPartners() -> Verify { return Verify(method: .m_getPartners)}
-        public static func canEnroll(courseID: Parameter<String>) -> Verify { return Verify(method: .m_canEnroll__courseID_courseID(`courseID`))}
+        public static func getEnrollAccess(courseID: Parameter<String>) -> Verify { return Verify(method: .m_getEnrollAccess__courseID_courseID(`courseID`))}
         public static func getInviteInstructions(courseID: Parameter<String>) -> Verify { return Verify(method: .m_getInviteInstructions__courseID_courseID(`courseID`))}
     }
 
@@ -4456,8 +4456,8 @@ open class DiscoveryInteractorProtocolMock: DiscoveryInteractorProtocol, Mock {
         public static func getPartners(perform: @escaping () -> Void) -> Perform {
             return Perform(method: .m_getPartners, performs: perform)
         }
-        public static func canEnroll(courseID: Parameter<String>, perform: @escaping (String) -> Void) -> Perform {
-            return Perform(method: .m_canEnroll__courseID_courseID(`courseID`), performs: perform)
+        public static func getEnrollAccess(courseID: Parameter<String>, perform: @escaping (String) -> Void) -> Perform {
+            return Perform(method: .m_getEnrollAccess__courseID_courseID(`courseID`), performs: perform)
         }
         public static func getInviteInstructions(courseID: Parameter<String>, perform: @escaping (String) -> Void) -> Perform {
             return Perform(method: .m_getInviteInstructions__courseID_courseID(`courseID`), performs: perform)

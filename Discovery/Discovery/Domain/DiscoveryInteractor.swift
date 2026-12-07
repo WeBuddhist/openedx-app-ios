@@ -18,7 +18,7 @@ public protocol DiscoveryInteractorProtocol: Sendable {
     func getCourseDetails(courseID: String) async throws -> CourseDetails
     func enrollToCourse(courseID: String) async throws -> Bool
     func getPartners() async throws -> [Partner]
-    func canEnroll(courseID: String) async throws -> Bool
+    func getEnrollAccess(courseID: String) async throws -> EnrollAccess
     func getInviteInstructions(courseID: String) async throws -> String?
 }
 
@@ -62,8 +62,8 @@ public actor DiscoveryInteractor: DiscoveryInteractorProtocol {
         return try await repository.getPartners()
     }
     
-    public func canEnroll(courseID: String) async throws -> Bool {
-        return try await repository.canEnroll(courseID: courseID)
+    public func getEnrollAccess(courseID: String) async throws -> EnrollAccess {
+        return try await repository.getEnrollAccess(courseID: courseID)
     }
     
     public func getInviteInstructions(courseID: String) async throws -> String? {

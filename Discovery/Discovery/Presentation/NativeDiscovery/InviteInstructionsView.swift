@@ -7,15 +7,15 @@ import Theme
 /// or a default message when there are none.
 struct InviteInstructionsView: View {
 
-    let instructionsHTML: String?
     let onDismiss: () -> Void
 
     private let message: AttributedString
 
-    init(instructionsHTML: String?, onDismiss: @escaping () -> Void) {
-        self.instructionsHTML = instructionsHTML
+    /// - Parameter message: The partner's instructions, already parsed with
+    ///   `attributedText(fromHTML:)`; `nil` shows a default message.
+    init(message: AttributedString?, onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
-        self.message = instructionsHTML.flatMap(Self.attributedText(fromHTML:))
+        self.message = message
             ?? AttributedString(DiscoveryLocalization.Details.InviteOnly.defaultInstructions)
     }
 
@@ -104,9 +104,15 @@ struct InviteInstructionsView: View {
             .link,
             in: NSRange(location: 0, length: parsed.length)
         ) { value, range, _ in
-            var part = AttributedString(parsed.attributedSubstring(from: range).string)
+            let text = parsed.attributedSubstring(from: range).string
+            var part = AttributedString(text)
             let url = (value as? URL) ?? (value as? String).flatMap(URL.init(string:))
             if let url, ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+                // A bare link (its text is the address itself) reads better without
+                // "https://www." and the trailing slash; it still opens the full address.
+                if isBareLink(text: text, url: url) {
+                    part = AttributedString(shortDisplay(of: text))
+                }
                 part.link = url
                 part.underlineStyle = .single
             }
@@ -121,18 +127,41 @@ struct InviteInstructionsView: View {
         }
         return result.characters.isEmpty ? nil : result
     }
+
+    private static func isBareLink(text: String, url: URL) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard url.scheme?.lowercased() != "mailto" else { return false }
+        return shortDisplay(of: trimmed) == shortDisplay(of: url.absoluteString)
+    }
+
+    /// "https://www.palpung.org/english/" -> "palpung.org/english"
+    private static func shortDisplay(of address: String) -> String {
+        var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["https://", "http://"] where text.lowercased().hasPrefix(prefix) {
+            text.removeFirst(prefix.count)
+        }
+        if text.lowercased().hasPrefix("www.") {
+            text.removeFirst(4)
+        }
+        while text.hasSuffix("/") {
+            text.removeLast()
+        }
+        return text
+    }
 }
 
 #if DEBUG
 struct InviteInstructionsView_Previews: PreviewProvider {
     static var previews: some View {
         InviteInstructionsView(
-            instructionsHTML: "<p>To join these online courses, you need to attend the course in person "
-            + "first. For all available courses, see "
-            + "<a href=\"https://palpung.org/english/pspc/default.asp\">palpung.org</a>.</p>",
+            message: InviteInstructionsView.attributedText(
+                fromHTML: "<p>To join these online courses, you need to attend the course in person "
+                + "first. For all available courses, see "
+                + "<a href=\"https://palpung.org/english/pspc/default.asp\">palpung.org</a>.</p>"
+            ),
             onDismiss: {}
         )
-        InviteInstructionsView(instructionsHTML: nil, onDismiss: {})
+        InviteInstructionsView(message: nil, onDismiss: {})
             .previewDisplayName("Default message")
     }
 }

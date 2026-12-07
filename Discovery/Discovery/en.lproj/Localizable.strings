@@ -39,6 +39,7 @@
 "DETAILS.ENROLL_NOW" = "Enroll now";
 "DETAILS.ENROLLMENT_DATE_IS_OVER" = "You cannot enroll in this course because the enrollment date is over.";
 "DETAILS.ENROLLMENT_OPENS_ON" = "Enrollment in this course opens on %@.";
+"DETAILS.COURSE_FULL" = "This course is full, so no more learners can enroll.";
 "DETAILS.ENROLLMENT_NO_INTERNET" = "To enroll in this course, please make sure you are connected to the internet.";
 "DETAILS.INVITE_ONLY.NOTICE" = "Enrollment in this course is by invitation only.";
 "DETAILS.INVITE_ONLY.HOW_TO_GET_INVITE" = "How to get an invite";

@@ -38,6 +38,10 @@ final class CourseDetailsViewModelTests: XCTestCase {
             org: "org",
             courseTitle: "title",
             courseDescription: "description",
+            longDescription: nil,
+            courseRequirement: nil,
+            learningOutcomes: nil,
+            instructors: nil,
             courseStart: Date(),
             courseEnd: nil,
             enrollmentStart: nil,
@@ -85,6 +89,10 @@ final class CourseDetailsViewModelTests: XCTestCase {
             org: "org",
             courseTitle: "title",
             courseDescription: "description",
+            longDescription: nil,
+            courseRequirement: nil,
+            learningOutcomes: nil,
+            instructors: nil,
             courseStart: Date(),
             courseEnd: nil,
             enrollmentStart: nil,
@@ -378,11 +386,11 @@ final class CourseDetailsViewModelTests: XCTestCase {
         let interactor = DiscoveryInteractorProtocolMock()
         let viewModel = makeInviteOnlyViewModel(interactor: interactor)
         Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
-        Given(interactor, .canEnroll(courseID: "123", willReturn: false))
+        Given(interactor, .getEnrollAccess(courseID: "123", willReturn: EnrollAccess(canEnroll: false, isCourseFull: false)))
 
         await viewModel.getCourseDetail(courseID: "123")
 
-        Verify(interactor, 1, .canEnroll(courseID: .any))
+        Verify(interactor, 1, .getEnrollAccess(courseID: .any))
         XCTAssertEqual(viewModel.courseState(), .invitationOnly)
         XCTAssertFalse(viewModel.isCheckingEnrollAccess)
     }
@@ -391,7 +399,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
         let interactor = DiscoveryInteractorProtocolMock()
         let viewModel = makeInviteOnlyViewModel(interactor: interactor)
         Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
-        Given(interactor, .canEnroll(courseID: "123", willReturn: true))
+        Given(interactor, .getEnrollAccess(courseID: "123", willReturn: EnrollAccess(canEnroll: true, isCourseFull: false)))
 
         await viewModel.getCourseDetail(courseID: "123")
 
@@ -402,7 +410,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
         let interactor = DiscoveryInteractorProtocolMock()
         let viewModel = makeInviteOnlyViewModel(interactor: interactor)
         Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
-        Given(interactor, .canEnroll(courseID: "123", willThrow: NSError(domain: "test", code: 500)))
+        Given(interactor, .getEnrollAccess(courseID: "123", willThrow: NSError(domain: "test", code: 500)))
 
         await viewModel.getCourseDetail(courseID: "123")
 
@@ -417,7 +425,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
 
         await viewModel.getCourseDetail(courseID: "123")
 
-        Verify(interactor, 0, .canEnroll(courseID: .any))
+        Verify(interactor, 0, .getEnrollAccess(courseID: .any))
         XCTAssertEqual(viewModel.courseState(), .enrollOpen)
     }
 
@@ -428,7 +436,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
 
         await viewModel.getCourseDetail(courseID: "123")
 
-        Verify(interactor, 0, .canEnroll(courseID: .any))
+        Verify(interactor, 0, .getEnrollAccess(courseID: .any))
         XCTAssertEqual(viewModel.courseState(), .enrollOpen)
     }
 
@@ -443,6 +451,26 @@ final class CourseDetailsViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.errorMessage, DiscoveryLocalization.Details.InviteOnly.enrollError)
     }
 
+    func testEnrollErrorForInvitedUserShowsGenericMessage() async {
+        let (viewModel, interactor) = await loadedViewModel(makeCourseDetails(invitationOnly: true), canEnroll: true)
+        Given(interactor, .enrollToCourse(courseID: "123", willThrow: NSError(domain: "test", code: 500)))
+
+        await viewModel.enrollToCourse(id: "123")
+
+        XCTAssertEqual(viewModel.errorMessage, CoreLocalization.Error.unknownError)
+    }
+
+    func testInviteOnlyFullCourseShowsCourseFull() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
+        Given(interactor, .getEnrollAccess(courseID: "123", willReturn: EnrollAccess(canEnroll: true, isCourseFull: true)))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        XCTAssertEqual(viewModel.courseState(), .courseFull)
+    }
+
     func testShowInviteInstructionsUsesServerText() async {
         let interactor = DiscoveryInteractorProtocolMock()
         let viewModel = makeInviteOnlyViewModel(interactor: interactor)
@@ -452,7 +480,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
         await viewModel.showInviteInstructions()
 
         XCTAssertNotNil(viewModel.inviteInstructions)
-        XCTAssertEqual(viewModel.inviteInstructions?.html, "<p>Ask us</p>")
+        XCTAssertEqual(viewModel.inviteInstructions?.message.map { String($0.characters) }, "Ask us")
     }
 
     func testShowInviteInstructionsFallsBackToDefault() async {
@@ -464,7 +492,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
         await viewModel.showInviteInstructions()
 
         XCTAssertNotNil(viewModel.inviteInstructions)
-        XCTAssertNil(viewModel.inviteInstructions?.html)
+        XCTAssertNil(viewModel.inviteInstructions?.message)
     }
 
     func testInviteInstructionsHTMLKeepsOnlyWebLinks() {
@@ -474,7 +502,8 @@ final class CourseDetailsViewModelTests: XCTestCase {
 
         XCTAssertEqual(text.map { String($0.characters) }, "See palpung.org or this.")
         let links = text?.runs.compactMap { $0.link } ?? []
-        XCTAssertEqual(links, [URL(string: "https://palpung.org")!])
+        // The HTML reader normalises "https://palpung.org" to end with a slash.
+        XCTAssertEqual(links.map { $0.absoluteString }, ["https://palpung.org/"])
     }
 
     func testInviteInstructionsShortensBareLinks() {
@@ -484,7 +513,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
 
         XCTAssertEqual(text.map { String($0.characters) }, "See palpung.org/english or our site.")
         let links = text?.runs.compactMap { $0.link } ?? []
-        XCTAssertEqual(links, [URL(string: "https://www.palpung.org/english/")!, URL(string: "https://palpung.org")!])
+        XCTAssertEqual(links.map { $0.absoluteString }, ["https://www.palpung.org/english/", "https://palpung.org/"])
     }
 
     // MARK: - Enrollment dates
@@ -496,7 +525,7 @@ final class CourseDetailsViewModelTests: XCTestCase {
         let viewModel = makeInviteOnlyViewModel(interactor: interactor)
         Given(interactor, .getCourseDetails(courseID: "123", willReturn: details))
         if let canEnroll {
-            Given(interactor, .canEnroll(courseID: "123", willReturn: canEnroll))
+            Given(interactor, .getEnrollAccess(courseID: "123", willReturn: EnrollAccess(canEnroll: canEnroll, isCourseFull: false)))
         }
         await viewModel.getCourseDetail(courseID: "123")
         return (viewModel, interactor)

@@ -20,7 +20,7 @@ public protocol DiscoveryRepositoryProtocol: Sendable {
     func getLoadedCourseDetails(courseID: String) async throws -> CourseDetails
     func enrollToCourse(courseID: String) async throws -> Bool
     func getPartners() async throws -> [Partner]
-    func canEnroll(courseID: String) async throws -> Bool
+    func getEnrollAccess(courseID: String) async throws -> EnrollAccess
     func getInviteInstructions(courseID: String) async throws -> String?
 }
 
@@ -97,11 +97,14 @@ public actor DiscoveryRepository: DiscoveryRepositoryProtocol {
         return partnersResponse
     }
     
-    public func canEnroll(courseID: String) async throws -> Bool {
-        let response = try await api.requestData(DiscoveryEndpoint.getCourseEnrollAlert(courseID: courseID))
-            .mapResponse(DataLayer.CourseOutlineEnrollAlertResponse.self)
-        // No enroll_alert means the server gave no answer; don't block the learner.
-        return response.enrollAlert?.canEnroll ?? true
+    public func getEnrollAccess(courseID: String) async throws -> EnrollAccess {
+        let response = try await api.requestData(DiscoveryEndpoint.getEnrollAccess(courseID: courseID))
+            .mapResponse(DataLayer.EnrollAccessResponse.self)
+        // A missing field means the server gave no answer; don't block the learner.
+        return EnrollAccess(
+            canEnroll: response.canEnroll ?? true,
+            isCourseFull: response.isCourseFull ?? false
+        )
     }
     
     public func getInviteInstructions(courseID: String) async throws -> String? {
@@ -171,8 +174,8 @@ final class DiscoveryRepositoryMock: DiscoveryRepositoryProtocol {
         return true
     }
     
-    func canEnroll(courseID: String) async throws -> Bool {
-        return true
+    func getEnrollAccess(courseID: String) async throws -> EnrollAccess {
+        return EnrollAccess(canEnroll: true, isCourseFull: false)
     }
     
     func getInviteInstructions(courseID: String) async throws -> String? {

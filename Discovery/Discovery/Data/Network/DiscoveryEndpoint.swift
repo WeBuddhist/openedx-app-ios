@@ -17,7 +17,7 @@ enum DiscoveryEndpoint: EndPointType {
     case getCourseDetail(courseID: String, username: String)
     case enrollToCourse(courseID: String)
     case getPartners
-    case getCourseEnrollAlert(courseID: String)
+    case getEnrollAccess(courseID: String)
     case getInviteInstructions(courseID: String)
     
     var path: String {
@@ -32,8 +32,9 @@ enum DiscoveryEndpoint: EndPointType {
             return "/api/enrollment/v1/enrollment"
         case .getPartners:
             return "/api/partners/"
-        case let .getCourseEnrollAlert(courseID):
-            return "/api/course_home/v1/outline/\(courseID)"
+        case let .getEnrollAccess(courseID):
+            // Unlike the course outline API, this one also answers before the course starts.
+            return "/api/courseware/course/\(courseID)"
         case let .getInviteInstructions(courseID):
             return "/api/courses/\(courseID)/invite-instructions/"
         }
@@ -42,7 +43,7 @@ enum DiscoveryEndpoint: EndPointType {
     var httpMethod: HTTPMethod {
         switch self {
         case .getDiscovery, .getDiscoveryByOrg, .searchCourses, .getPartners,
-             .getCourseEnrollAlert, .getInviteInstructions:
+             .getEnrollAccess, .getInviteInstructions:
             return .get
         case .getCourseDetail:
             return .get
@@ -101,8 +102,13 @@ enum DiscoveryEndpoint: EndPointType {
             let params: [String: Encodable & Sendable] = ["username": username]
             return .requestParameters(parameters: params, encoding: URLEncoding.queryString)
             
-        case .getPartners, .getCourseEnrollAlert, .getInviteInstructions:
+        case .getPartners, .getInviteInstructions:
             return .requestParameters(parameters: [:], encoding: URLEncoding.queryString)
+
+        case .getEnrollAccess:
+            // Ask only for the two fields the app needs; the full response is large.
+            let params: [String: Encodable & Sendable] = ["requested_fields": "can_enroll,is_course_full"]
+            return .requestParameters(parameters: params, encoding: URLEncoding.queryString)
         }
     }
 }

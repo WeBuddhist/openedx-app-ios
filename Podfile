@@ -113,4 +113,25 @@ post_install do |installer|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
     end
   end
+
+  # SwiftyMocky 4.2.0 (no newer release) declares `typealias Value` on Optional,
+  # which clashes with SwiftUI's Optional: Gesture in newer Xcode SDKs, so no unit
+  # test target compiles. Drop the typealiases; the init spells the types out instead.
+  mocky_literals = File.join(installer.sandbox.root, 'SwiftyMocky/Sources/SwiftyMocky/Parameter+Literals.swift')
+  if File.exist?(mocky_literals)
+    source = File.read(mocky_literals)
+    patched = source.sub(
+      "extension Optional: ExpressibleByDictionaryLiteral where Wrapped: ExpressibleByDictionaryLiteral, Wrapped.Key: Hashable {\n" \
+      "    public typealias Key = Wrapped.Key\n" \
+      "    public typealias Value = Wrapped.Value\n" \
+      "\n" \
+      "    public init(dictionaryLiteral elements: (Key, Value)...) {",
+      "extension Optional: ExpressibleByDictionaryLiteral where Wrapped: ExpressibleByDictionaryLiteral, Wrapped.Key: Hashable {\n" \
+      "    public init(dictionaryLiteral elements: (Wrapped.Key, Wrapped.Value)...) {"
+    )
+    if patched != source
+      File.chmod(0644, mocky_literals)
+      File.write(mocky_literals, patched)
+    end
+  end
 end
