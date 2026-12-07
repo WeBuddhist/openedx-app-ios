@@ -27,6 +27,7 @@ public struct CourseDetails: Sendable {
     public let courseRawImage: String?
     public let duration: String?
     public let purchaseURL: String?
+    public let invitationOnly: Bool
     
     public init(courseID: String,
                 org: String,
@@ -46,7 +47,8 @@ public struct CourseDetails: Sendable {
                 courseVideoURL: String?,
                 courseRawImage: String?,
                 duration: String? = nil,
-                purchaseURL: String? = nil
+                purchaseURL: String? = nil,
+                invitationOnly: Bool = false
     ) {
         self.courseID = courseID
         self.org = org
@@ -67,6 +69,7 @@ public struct CourseDetails: Sendable {
         self.courseRawImage = courseRawImage
         self.duration = duration
         self.purchaseURL = purchaseURL
+        self.invitationOnly = invitationOnly
     }
 }
 

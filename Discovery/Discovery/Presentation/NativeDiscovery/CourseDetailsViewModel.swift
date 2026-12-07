@@ -13,6 +13,8 @@ public enum CourseState {
     case enrollOpen
     case enrollClose
     case alreadyEnrolled
+    /// Invite-only course that the current user is not allowed to enroll in.
+    case invitationOnly
 }
 
 @MainActor
@@ -22,6 +24,12 @@ public final class CourseDetailsViewModel: ObservableObject {
     @Published private(set) var isShowProgress = false
     @Published var showError: Bool = false
     @Published var isHorisontal: Bool = false
+    /// Server answer to "can this user enroll?" for invite-only courses.
+    /// `nil` until known; while `isCheckingEnrollAccess` is true the enroll area shows a spinner.
+    @Published private(set) var canEnroll: Bool?
+    @Published private(set) var isCheckingEnrollAccess = false
+    @Published private(set) var isLoadingInviteInstructions = false
+    @Published var inviteInstructions: InviteInstructions?
     var errorMessage: String? {
         didSet {
             withAnimation {
@@ -71,6 +79,7 @@ public final class CourseDetailsViewModel: ObservableObject {
                 }
                 
                 isShowProgress = false
+                await checkEnrollAccessIfNeeded()
             } else {
                 courseDetails = try await interactor.getLoadedCourseDetails(courseID: courseID)
                 if let isEnrolled = courseDetails?.isEnrolled {
@@ -90,6 +99,9 @@ public final class CourseDetailsViewModel: ObservableObject {
     
     func courseState() -> CourseState {
         if courseDetails?.isEnrolled == false {
+            if courseDetails?.invitationOnly == true, canEnroll == false {
+                return .invitationOnly
+            }
             if let enrollmentStart = courseDetails?.enrollmentStart, let enrollmentEnd = courseDetails?.enrollmentEnd {
                 let enrollmentsRange = DateInterval(start: enrollmentStart, end: enrollmentEnd)
                 if enrollmentsRange.contains(Date()) {
@@ -127,9 +139,57 @@ public final class CourseDetailsViewModel: ObservableObject {
         } catch let error {
             if error.isInternetError || error is NoCachedDataError {
                 errorMessage = CoreLocalization.Error.slowOrNoInternetConnection
+            } else if courseDetails?.invitationOnly == true {
+                errorMessage = DiscoveryLocalization.Details.InviteOnly.enrollError
             } else {
                 errorMessage = CoreLocalization.Error.unknownError
             }
         }
     }
+    
+    /// For invite-only courses, asks the server whether this user may enroll
+    /// (staff and invited users can). Any failure leaves the Enroll button in place.
+    func checkEnrollAccessIfNeeded() async {
+        guard let details = courseDetails,
+              details.invitationOnly,
+              !details.isEnrolled,
+              userloggedIn else {
+            canEnroll = nil
+            return
+        }
+        isCheckingEnrollAccess = true
+        defer { isCheckingEnrollAccess = false }
+        do {
+            canEnroll = try await interactor.canEnroll(courseID: details.courseID)
+        } catch {
+            canEnroll = nil
+        }
+    }
+    
+    /// Loads the partner's "how to get an invite" text and opens the popup.
+    /// Falls back to a default message if there is none or the request fails.
+    func showInviteInstructions() async {
+        guard let courseID = courseDetails?.courseID, !isLoadingInviteInstructions else { return }
+        isLoadingInviteInstructions = true
+        defer { isLoadingInviteInstructions = false }
+        var html: String?
+        if connectivity.isInternetAvaliable {
+            html = try? await interactor.getInviteInstructions(courseID: courseID)
+        }
+        let trimmed = html?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        withAnimation(.easeInOut(duration: 0.25)) {
+            inviteInstructions = InviteInstructions(html: trimmed.isEmpty ? nil : trimmed)
+        }
+    }
+    
+    func hideInviteInstructions() {
+        withAnimation(.easeInOut(duration: 0.25)) {
+            inviteInstructions = nil
+        }
+    }
+}
+
+/// Content of the "How to get an invite" popup. `html` is nil when the partner set no instructions.
+struct InviteInstructions: Equatable {
+    let html: String?
 }

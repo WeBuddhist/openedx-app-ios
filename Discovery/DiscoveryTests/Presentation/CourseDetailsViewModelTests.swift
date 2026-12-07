@@ -324,4 +324,161 @@ final class CourseDetailsViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.showError)
     }
     
+
+    // MARK: - Invite-only courses
+
+    private func makeInviteOnlyViewModel(
+        interactor: DiscoveryInteractorProtocolMock,
+        loggedIn: Bool = true
+    ) -> CourseDetailsViewModel {
+        let connectivity = ConnectivityProtocolMock()
+        Given(connectivity, .isInternetAvaliable(getter: true))
+        let storage = CoreStorageMock()
+        Given(storage, .user(getter: loggedIn
+            ? DataLayer.User(id: 1, username: "learner", email: nil, name: nil, userAvatar: nil)
+            : nil))
+        return CourseDetailsViewModel(interactor: interactor,
+                                      router: DiscoveryRouterMock(),
+                                      analytics: DiscoveryAnalyticsMock(),
+                                      config: ConfigMock(),
+                                      cssInjector: CSSInjectorMock(),
+                                      connectivity: connectivity,
+                                      storage: storage)
+    }
+
+    private func makeCourseDetails(invitationOnly: Bool, isEnrolled: Bool = false) -> CourseDetails {
+        CourseDetails(
+            courseID: "123",
+            org: "org",
+            courseTitle: "title",
+            courseDescription: nil,
+            longDescription: nil,
+            courseRequirement: nil,
+            learningOutcomes: nil,
+            instructors: nil,
+            courseStart: nil,
+            courseEnd: nil,
+            enrollmentStart: nil,
+            enrollmentEnd: nil,
+            isEnrolled: isEnrolled,
+            overviewHTML: "",
+            courseBannerURL: "",
+            courseVideoURL: nil,
+            courseRawImage: nil,
+            invitationOnly: invitationOnly
+        )
+    }
+
+    func testInviteOnlyCourseUserCannotEnrollShowsInvitationOnly() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
+        Given(interactor, .canEnroll(courseID: "123", willReturn: false))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        Verify(interactor, 1, .canEnroll(courseID: .any))
+        XCTAssertEqual(viewModel.courseState(), .invitationOnly)
+        XCTAssertFalse(viewModel.isCheckingEnrollAccess)
+    }
+
+    func testInviteOnlyCourseInvitedUserCanEnrollShowsEnroll() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
+        Given(interactor, .canEnroll(courseID: "123", willReturn: true))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        XCTAssertEqual(viewModel.courseState(), .enrollOpen)
+    }
+
+    func testInviteOnlyCourseAccessCheckFailsKeepsEnroll() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
+        Given(interactor, .canEnroll(courseID: "123", willThrow: NSError(domain: "test", code: 500)))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        XCTAssertEqual(viewModel.courseState(), .enrollOpen)
+        XCTAssertNil(viewModel.errorMessage)
+    }
+
+    func testRegularCourseSkipsAccessCheck() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: false)))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        Verify(interactor, 0, .canEnroll(courseID: .any))
+        XCTAssertEqual(viewModel.courseState(), .enrollOpen)
+    }
+
+    func testInviteOnlyCourseLoggedOutSkipsAccessCheck() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor, loggedIn: false)
+        Given(interactor, .getCourseDetails(courseID: "123", willReturn: makeCourseDetails(invitationOnly: true)))
+
+        await viewModel.getCourseDetail(courseID: "123")
+
+        Verify(interactor, 0, .canEnroll(courseID: .any))
+        XCTAssertEqual(viewModel.courseState(), .enrollOpen)
+    }
+
+    func testEnrollToInviteOnlyCourseErrorShowsInviteMessage() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        viewModel.courseDetails = makeCourseDetails(invitationOnly: true)
+        Given(interactor, .enrollToCourse(courseID: "123", willThrow: NSError(domain: "test", code: 400)))
+
+        await viewModel.enrollToCourse(id: "123")
+
+        XCTAssertEqual(viewModel.errorMessage, DiscoveryLocalization.Details.InviteOnly.enrollError)
+    }
+
+    func testShowInviteInstructionsUsesServerText() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        viewModel.courseDetails = makeCourseDetails(invitationOnly: true)
+        Given(interactor, .getInviteInstructions(courseID: "123", willReturn: "<p>Ask us</p>"))
+
+        await viewModel.showInviteInstructions()
+
+        XCTAssertNotNil(viewModel.inviteInstructions)
+        XCTAssertEqual(viewModel.inviteInstructions?.html, "<p>Ask us</p>")
+    }
+
+    func testShowInviteInstructionsFallsBackToDefault() async {
+        let interactor = DiscoveryInteractorProtocolMock()
+        let viewModel = makeInviteOnlyViewModel(interactor: interactor)
+        viewModel.courseDetails = makeCourseDetails(invitationOnly: true)
+        Given(interactor, .getInviteInstructions(courseID: "123", willThrow: NSError(domain: "test", code: 404)))
+
+        await viewModel.showInviteInstructions()
+
+        XCTAssertNotNil(viewModel.inviteInstructions)
+        XCTAssertNil(viewModel.inviteInstructions?.html)
+    }
+
+    func testInviteInstructionsHTMLKeepsOnlyWebLinks() {
+        let html = "<p>See <a href=\"https://palpung.org\">palpung.org</a> or "
+            + "<a href=\"javascript:alert(1)\">this</a>.</p>"
+        let text = InviteInstructionsView.attributedText(fromHTML: html)
+
+        XCTAssertEqual(text.map { String($0.characters) }, "See palpung.org or this.")
+        let links = text?.runs.compactMap { $0.link } ?? []
+        XCTAssertEqual(links, [URL(string: "https://palpung.org")!])
+    }
+
+    func testInviteInstructionsShortensBareLinks() {
+        let html = "<p>See <a href=\"https://www.palpung.org/english/\">https://www.palpung.org/english/</a> "
+            + "or <a href=\"https://palpung.org\">our site</a>.</p>"
+        let text = InviteInstructionsView.attributedText(fromHTML: html)
+
+        XCTAssertEqual(text.map { String($0.characters) }, "See palpung.org/english or our site.")
+        let links = text?.runs.compactMap { $0.link } ?? []
+        XCTAssertEqual(links, [URL(string: "https://www.palpung.org/english/")!, URL(string: "https://palpung.org")!])
+    }
 }

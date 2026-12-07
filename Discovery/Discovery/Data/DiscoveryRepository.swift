@@ -20,6 +20,8 @@ public protocol DiscoveryRepositoryProtocol: Sendable {
     func getLoadedCourseDetails(courseID: String) async throws -> CourseDetails
     func enrollToCourse(courseID: String) async throws -> Bool
     func getPartners() async throws -> [Partner]
+    func canEnroll(courseID: String) async throws -> Bool
+    func getInviteInstructions(courseID: String) async throws -> String?
 }
 
 public actor DiscoveryRepository: DiscoveryRepositoryProtocol {
@@ -94,6 +96,19 @@ public actor DiscoveryRepository: DiscoveryRepositoryProtocol {
             .mapResponse([Partner].self)
         return partnersResponse
     }
+    
+    public func canEnroll(courseID: String) async throws -> Bool {
+        let response = try await api.requestData(DiscoveryEndpoint.getCourseEnrollAlert(courseID: courseID))
+            .mapResponse(DataLayer.CourseOutlineEnrollAlertResponse.self)
+        // No enroll_alert means the server gave no answer; don't block the learner.
+        return response.enrollAlert?.canEnroll ?? true
+    }
+    
+    public func getInviteInstructions(courseID: String) async throws -> String? {
+        let response = try await api.requestData(DiscoveryEndpoint.getInviteInstructions(courseID: courseID))
+            .mapResponse(DataLayer.InviteInstructionsResponse.self)
+        return response.inviteInstructions
+    }
 }
 
 // Mark - For testing and SwiftUI preview
@@ -154,6 +169,14 @@ final class DiscoveryRepositoryMock: DiscoveryRepositoryProtocol {
     
     public  func enrollToCourse(courseID: String) async throws -> Bool {
         return true
+    }
+    
+    func canEnroll(courseID: String) async throws -> Bool {
+        return true
+    }
+    
+    func getInviteInstructions(courseID: String) async throws -> String? {
+        return "<p>Contact <a href=\"https://example.com\">the organizer</a> for an invitation.</p>"
     }
     
     func getDiscovery(page: Int) async throws -> [CourseItem] {

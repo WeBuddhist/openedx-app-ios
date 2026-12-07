@@ -70,6 +70,18 @@ public enum DiscoveryLocalization {
     public static var title: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.TITLE", fallback: "Course details") }
     /// View course
     public static var viewCourse: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.VIEW_COURSE", fallback: "View course") }
+    public enum InviteOnly {
+      /// Enrollment in this course is managed by the organization offering it. Please contact the course organizer for information on how to receive an invitation.
+      public static var defaultInstructions: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.DEFAULT_INSTRUCTIONS", fallback: "Enrollment in this course is managed by the organization offering it. Please contact the course organizer for information on how to receive an invitation.") }
+      /// This course is by invitation only. Please contact the course organizer to get access.
+      public static var enrollError: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.ENROLL_ERROR", fallback: "This course is by invitation only. Please contact the course organizer to get access.") }
+      /// Got it
+      public static var gotIt: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.GOT_IT", fallback: "Got it") }
+      /// How to get an invite
+      public static var howToGetInvite: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.HOW_TO_GET_INVITE", fallback: "How to get an invite") }
+      /// Enrollment in this course is by invitation only.
+      public static var notice: String { return DiscoveryLocalization.tr("Localizable", "DETAILS.INVITE_ONLY.NOTICE", fallback: "Enrollment in this course is by invitation only.") }
+    }
   }
   public enum Header {
     /// Discover new

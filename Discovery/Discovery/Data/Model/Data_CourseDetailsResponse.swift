@@ -110,7 +110,37 @@ public extension DataLayer.CourseDetailsResponse {
             courseVideoURL: media.courseVideo?.url,
             courseRawImage: media.image?.raw,
             duration: duration,
-            purchaseURL: purchaseLink
+            purchaseURL: purchaseLink,
+            invitationOnly: invitationOnly
         )
+    }
+}
+
+public extension DataLayer {
+    /// The part of `/api/course_home/v1/outline/<course_id>` the app reads:
+    /// whether the current user may enroll in the course.
+    struct CourseOutlineEnrollAlertResponse: Decodable, Sendable {
+        public let enrollAlert: EnrollAlert?
+
+        enum CodingKeys: String, CodingKey {
+            case enrollAlert = "enroll_alert"
+        }
+
+        public struct EnrollAlert: Decodable, Sendable {
+            public let canEnroll: Bool
+
+            enum CodingKeys: String, CodingKey {
+                case canEnroll = "can_enroll"
+            }
+        }
+    }
+
+    /// Response of `/api/courses/<course_id>/invite-instructions/`.
+    struct InviteInstructionsResponse: Decodable, Sendable {
+        public let inviteInstructions: String?
+
+        enum CodingKeys: String, CodingKey {
+            case inviteInstructions = "invite_instructions"
+        }
     }
 }
