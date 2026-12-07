@@ -39,6 +39,11 @@
 "DETAILS.ENROLL_NOW" = "Enroll now";
 "DETAILS.ENROLLMENT_DATE_IS_OVER" = "You cannot enroll in this course because the enrollment date is over.";
 "DETAILS.ENROLLMENT_NO_INTERNET" = "To enroll in this course, please make sure you are connected to the internet.";
+"DETAILS.INVITE_ONLY.NOTICE" = "Enrollment in this course is by invitation only.";
+"DETAILS.INVITE_ONLY.HOW_TO_GET_INVITE" = "How to get an invite";
+"DETAILS.INVITE_ONLY.DEFAULT_INSTRUCTIONS" = "Enrollment in this course is managed by the organization offering it. Please contact the course organizer for information on how to receive an invitation.";
+"DETAILS.INVITE_ONLY.ENROLL_ERROR" = "This course is by invitation only. Please contact the course organizer to get access.";
+"DETAILS.INVITE_ONLY.GOT_IT" = "Got it";
 
 "ALERT.AUTHORIZATION" = "Authorization";
 "ALERT.PLEASE_ENTER_THE_SYSTEM" = "Please enter the system to continue with course enrollment.";
