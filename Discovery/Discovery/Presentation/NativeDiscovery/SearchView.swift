@@ -284,10 +284,9 @@ public struct SearchView: View {
                     }
                 }
             }
-            
-            .onDisappear {
-                viewModel.searchText = ""
-            }
+            // Don't clear the search on disappear: opening a course from the results
+            // also triggers it, and the learner expects their results when coming back.
+            // Each time Search is opened it gets a new view model, so it starts empty anyway.
             .avoidKeyboard(dismissKeyboardByTap: true)
             .background(Theme.Colors.background.ignoresSafeArea())
         }
